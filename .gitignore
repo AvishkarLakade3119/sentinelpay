@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.class
+ai-ml/artifacts/
+.venv/
+build/
+
+.venv/
+build/
