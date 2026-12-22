@@ -12,6 +12,7 @@ final class Model {
         @Id String username;
         @Transient boolean fresh; // forces INSERT, so save() can never overwrite an existing account
         @Column(name = "password_hash") String passwordHash;
+        String role = "CUSTOMER";
         @Column(name = "created_at") Instant createdAt;
         protected User() {}
         User(String username, String passwordHash) {
@@ -62,6 +63,26 @@ final class Model {
             this.transactionId = transactionId;
             this.account = account;
             this.delta = delta;
+            this.createdAt = Instant.now();
+        }
+    }
+
+    @Entity(name = "AuditEvent") @Table(name = "audit_event")
+    static class AuditEvent {
+        @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
+        @Column(name = "payment_id") String paymentId;
+        String analyst;
+        String decision;
+        String result;
+        String reason;
+        @Column(name = "created_at") Instant createdAt;
+        protected AuditEvent() {}
+        AuditEvent(String paymentId, String analyst, String decision, String result, String reason) {
+            this.paymentId = paymentId;
+            this.analyst = analyst;
+            this.decision = decision;
+            this.result = result;
+            this.reason = reason;
             this.createdAt = Instant.now();
         }
     }

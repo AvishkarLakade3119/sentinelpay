@@ -24,6 +24,7 @@ services:
       DB_USER: sentinelpay
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?run scripts/up.ps1}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:?run scripts/up.ps1}
       FRAUD_URL: http://fraud:8000
       SERVICE_TOKEN: ${SERVICE_TOKEN}
     ports: ["127.0.0.1:8080:8080"]

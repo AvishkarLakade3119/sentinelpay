@@ -23,6 +23,8 @@ import org.springframework.web.server.ResponseStatusException;
 class ApiController {
     record Credentials(@NotNull @Pattern(regexp = "[a-z0-9_]{3,30}") String username,
                        @NotNull @Size(min = 8, max = 64) String password) {}
+    record Login(@NotNull @Pattern(regexp = "[a-z0-9_-]{3,30}") String username,
+                 @NotNull @Size(min = 8, max = 64) String password) {}
     record Funding(@NotNull @DecimalMin("0.01") @Digits(integer = 6, fraction = 2) BigDecimal amount) {}
     record PaymentRequest(@NotBlank String payee,
                           @NotNull @DecimalMin("0.01") @Digits(integer = 7, fraction = 2) BigDecimal amount) {}
@@ -68,15 +70,17 @@ class ApiController {
     }
 
     @PostMapping("/auth/login")
-    Map<String, String> login(@Valid @RequestBody Credentials c) {
+    Map<String, String> login(@Valid @RequestBody Login c) {
         var user = users.findById(c.username())
                 .filter(u -> passwords.matches(c.password(), u.passwordHash))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "bad credentials"));
         var now = Instant.now();
         var claims = JwtClaimsSet.builder().subject(user.username).issuedAt(now)
-                .expiresAt(now.plus(15, ChronoUnit.MINUTES)).build();
+                .expiresAt(now.plus(15, ChronoUnit.MINUTES))
+                .claim("roles", List.of(user.role)).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
-        return Map.of("access_token", jwt.encode(JwtEncoderParameters.from(header, claims)).getTokenValue());
+        return Map.of("access_token", jwt.encode(JwtEncoderParameters.from(header, claims)).getTokenValue(),
+                "role", user.role);
     }
 
     @GetMapping("/wallet")

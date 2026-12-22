@@ -5,6 +5,9 @@ function Secret { [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('
 if (-not (Test-Path .env)) {
     "DB_PASSWORD=$(Secret)", "JWT_SECRET=$(Secret)", "SERVICE_TOKEN=$(Secret)" | Set-Content -Encoding ASCII .env
 }
+if (-not (Select-String -Path .env -Pattern '^ANALYST_PASSWORD=' -Quiet)) {
+    Add-Content -Encoding ASCII .env "ANALYST_PASSWORD=$([guid]::NewGuid().ToString('N').Substring(0,16))"
+}
 docker compose up -d --build
 if ($LASTEXITCODE -ne 0) { throw 'docker compose failed' }
 docker compose ps

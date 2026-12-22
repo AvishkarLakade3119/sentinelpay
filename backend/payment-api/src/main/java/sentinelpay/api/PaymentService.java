@@ -17,9 +17,11 @@ class PaymentService {
     private final Repos.Payments payments;
     private final Repos.Ledger ledger;
     private final FraudClient fraud;
+    private final Repos.Audit audit;
 
     PaymentService(Repos.Users users, Repos.Wallets wallets, Repos.Payments payments,
-                   Repos.Ledger ledger, FraudClient fraud) {
+                   Repos.Ledger ledger, FraudClient fraud, Repos.Audit audit) {
+        this.audit = audit;
         this.users = users;
         this.wallets = wallets;
         this.payments = payments;
@@ -87,6 +89,33 @@ class PaymentService {
             ledger.save(new Model.LedgerEntry(payment.id, payee, money));
         }
         return payments.save(payment);
+    }
+
+    /** Analyst decision. The payment row is locked first, so it can only be decided once. */
+    @Transactional
+    public Model.Payment review(String id, String analyst, boolean approve, String reason) {
+        var payment = payments.lock(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "payment not found"));
+        if (payment.status != Model.Status.PENDING_REVIEW)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "payment is not pending review");
+        if (approve) {
+            Stream.of(payment.payer, payment.payee).sorted().forEach(this::lock);
+            var from = wallets.findById(payment.payer).orElseThrow();
+            var to = wallets.findById(payment.payee).orElseThrow();
+            if (from.balance.compareTo(payment.amount) < 0) {
+                payment.status = Model.Status.DECLINED;
+            } else {
+                from.balance = from.balance.subtract(payment.amount);
+                to.balance = to.balance.add(payment.amount);
+                ledger.save(new Model.LedgerEntry(id, payment.payer, payment.amount.negate()));
+                ledger.save(new Model.LedgerEntry(id, payment.payee, payment.amount));
+                payment.status = Model.Status.COMPLETED;
+            }
+        } else {
+            payment.status = Model.Status.BLOCKED;
+        }
+        audit.save(new Model.AuditEvent(id, analyst, approve ? "APPROVE" : "REJECT", payment.status.name(), reason));
+        return payment;
     }
 
     private Model.Wallet lock(String owner) {

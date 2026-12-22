@@ -21,6 +21,15 @@ final class Repos {
         Optional<Model.Payment> findFirstByPayerOrderByCreatedAtDesc(String payer);
         List<Model.Payment> findTop50ByPayerOrderByCreatedAtDesc(String payer);
         long countByPayerAndCreatedAtAfter(String payer, Instant after);
+        List<Model.Payment> findTop100ByStatusOrderByCreatedAtAsc(Model.Status status);
+
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("select p from Payment p where p.id = :id")
+        Optional<Model.Payment> lock(@Param("id") String id);
+    }
+
+    interface Audit extends JpaRepository<Model.AuditEvent, Long> {
+        List<Model.AuditEvent> findTop20ByOrderByCreatedAtDesc();
     }
 
     interface Ledger extends JpaRepository<Model.LedgerEntry, Long> {}

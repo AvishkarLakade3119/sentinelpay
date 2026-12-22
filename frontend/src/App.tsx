@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { api, ApiError, Payment } from './api'
+import Review from './Review'
 
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })
 const STATUS = {
@@ -16,8 +17,9 @@ function deviceId() {
 }
 
 export default function App() {
-  const [session, setSession] = useState<{ token: string; user: string } | null>(null)
+  const [session, setSession] = useState<{ token: string; user: string; role: string } | null>(null)
   const [notice, setNotice] = useState('')
+  const expire = () => { setSession(null); setNotice('Your session ended. Sign in again.') }
   return (
     <main className="mx-auto max-w-3xl p-4 sm:p-8">
       <header className="mb-6 flex flex-wrap items-baseline justify-between gap-2 border-b-4 border-double border-rule pb-3">
@@ -25,14 +27,14 @@ export default function App() {
         <p className="text-sm">Simulated money only</p>
         {session && <button className="underline" onClick={() => { setSession(null); setNotice('') }}>Sign out {session.user}</button>}
       </header>
-      {session
-        ? <Dashboard token={session.token} expired={() => { setSession(null); setNotice('Your session ended. Sign in again.') }} />
-        : <SignIn notice={notice} done={setSession} />}
+      {!session ? <SignIn notice={notice} done={setSession} />
+        : session.role === 'ANALYST' ? <Review token={session.token} expired={expire} />
+        : <Dashboard token={session.token} expired={expire} />}
     </main>
   )
 }
 
-function SignIn({ notice, done }: { notice: string; done: (s: { token: string; user: string }) => void }) {
+function SignIn({ notice, done }: { notice: string; done: (s: { token: string; user: string; role: string }) => void }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [isNew, setNew] = useState(false)
@@ -43,8 +45,8 @@ function SignIn({ notice, done }: { notice: string; done: (s: { token: string; u
     e.preventDefault(); setBusy(true); setError('')
     try {
       if (isNew) await api('/auth/register', undefined, { username, password })
-      const r = await api<{ access_token: string }>('/auth/login', undefined, { username, password })
-      done({ token: r.access_token, user: username })
+      const r = await api<{ access_token: string; role: string }>('/auth/login', undefined, { username, password })
+      done({ token: r.access_token, user: username, role: r.role })
     } catch (x) {
       const s = x instanceof ApiError ? x.status : 0
       setError(s === 401 ? 'Wrong username or password.' : s === 409 ? 'That username is taken.' : (x as Error).message)
@@ -56,7 +58,7 @@ function SignIn({ notice, done }: { notice: string; done: (s: { token: string; u
       <h2 className="text-xl font-semibold">{isNew ? 'Create account' : 'Sign in'}</h2>
       {notice && <p role="status">{notice}</p>}
       <label className="block">Username
-        <input className="field" required pattern="[a-z0-9_]{3,30}" title="3 to 30 lowercase letters, digits or _" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />
+        <input className="field" required pattern={isNew ? '[a-z0-9_]{3,30}' : '[a-z0-9_\\-]{3,30}'} title="3 to 30 lowercase letters, digits or _" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} />
       </label>
       <label className="block">Password
         <input className="field" type="password" required minLength={8} maxLength={64} autoComplete={isNew ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} />
