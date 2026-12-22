@@ -17,3 +17,6 @@ Kubernetes, AWS, Jenkins, monitoring, load tests
 
 Web page (React): sign up, funding, payment and blocking checked by hand in the browser.
 
+
+Web page (React): sign up, funding, payment and blocking checked by hand in the browser.
+
