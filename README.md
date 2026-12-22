@@ -2,7 +2,7 @@
 
 A simulated payment platform with fraud checks. No real money is involved.
 
-![Dashboard](docs/dashboard.png)
+![Dashboard](dashboard.png)
 
 ## What it does
 - React + TypeScript web page: sign up, demo funds, payments, history
