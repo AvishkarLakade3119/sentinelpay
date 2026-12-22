@@ -1,0 +1,1 @@
+export default { content: ['./index.html', './src/**/*.tsx'], theme: { extend: { colors: { ink: '#14213d', paper: '#f3f6f4', bank: '#0f6b4f', rule: '#cdd8d2' }, fontFamily: { sans: ['Public Sans', 'system-ui', 'sans-serif'] } } } }

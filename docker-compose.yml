@@ -33,5 +33,10 @@ services:
       fraud:
         condition: service_started
     mem_limit: 768m
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:80"]
+    depends_on: [payment-api]
+    mem_limit: 128m
 volumes:
   pgdata:
