@@ -8,9 +8,12 @@
 
 ## Limitations
 - Model is trained on synthetic data and is weak (recall 0.20)
-- No Spring unit tests, analyst review, login rate limiting, refresh tokens or web UI
+- No Spring unit tests, analyst review, login rate limiting, refresh tokens
 - Spring Boot 3.5 no longer receives free updates
 
 ## Not built
 Other microservices, RabbitMQ, Redis, MongoDB, RAG Copilot, MLflow, drift monitoring,
 Kubernetes, AWS, Jenkins, monitoring, load tests
+
+Web page (React): sign up, funding, payment and blocking checked by hand in the browser.
+
