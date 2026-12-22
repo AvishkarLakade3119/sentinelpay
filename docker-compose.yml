@@ -1,0 +1,37 @@
+name: sentinelpay
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sentinelpay
+      POSTGRES_USER: sentinelpay
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?run scripts/up.ps1}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinelpay -d sentinelpay"]
+      interval: 5s
+      retries: 20
+    mem_limit: 384m
+  fraud:
+    build: ./ai-ml
+    environment:
+      SERVICE_TOKEN: ${SERVICE_TOKEN:?run scripts/up.ps1}
+    mem_limit: 768m
+  payment-api:
+    build: ./backend/payment-api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/sentinelpay
+      DB_USER: sentinelpay
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?run scripts/up.ps1}
+      FRAUD_URL: http://fraud:8000
+      SERVICE_TOKEN: ${SERVICE_TOKEN}
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      fraud:
+        condition: service_started
+    mem_limit: 768m
+volumes:
+  pgdata:

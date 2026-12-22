@@ -1,0 +1,96 @@
+package sentinelpay.api;
+
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import java.util.stream.Stream;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+class PaymentService {
+    private final Repos.Users users;
+    private final Repos.Wallets wallets;
+    private final Repos.Payments payments;
+    private final Repos.Ledger ledger;
+    private final FraudClient fraud;
+
+    PaymentService(Repos.Users users, Repos.Wallets wallets, Repos.Payments payments,
+                   Repos.Ledger ledger, FraudClient fraud) {
+        this.users = users;
+        this.wallets = wallets;
+        this.payments = payments;
+        this.ledger = ledger;
+        this.fraud = fraud;
+    }
+
+    @Transactional
+    public BigDecimal fundDemo(String owner, BigDecimal amount) {
+        Model.Wallet wallet = lock(owner);
+        BigDecimal money = amount.setScale(2);
+        wallet.balance = wallet.balance.add(money);
+        String id = "FUND-" + UUID.randomUUID().toString().substring(0, 30);
+        ledger.save(new Model.LedgerEntry(id, "DEMO-FUNDING", money.negate()));
+        ledger.save(new Model.LedgerEntry(id, owner, money));
+        return wallet.balance;
+    }
+
+    @Transactional
+    public Model.Payment pay(String payer, String payee, BigDecimal amount, String key,
+                             String deviceId, String ip) {
+        if (payer.equals(payee)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cannot pay yourself");
+        BigDecimal money = amount.setScale(2);
+        // Lock both wallets in a fixed order so concurrent payments cannot deadlock or overspend
+        var locked = Stream.of(payer, payee).sorted().map(this::lock).toList();
+        Model.Wallet from = locked.get(payer.compareTo(payee) < 0 ? 0 : 1);
+        Model.Wallet to = locked.get(payer.compareTo(payee) < 0 ? 1 : 0);
+
+        var previous = payments.findByPayerAndIdempotencyKey(payer, key);
+        if (previous.isPresent()) {
+            var p = previous.get();
+            if (!p.payee.equals(payee) || p.amount.compareTo(money) != 0)
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency-Key reused");
+            return p;
+        }
+
+        var payment = new Model.Payment();
+        payment.id = "TXN-" + UUID.randomUUID();
+        payment.payer = payer;
+        payment.payee = payee;
+        payment.amount = money;
+        payment.idempotencyKey = key;
+        payment.deviceId = deviceId;
+        payment.ip = ip;
+        payment.createdAt = Instant.now();
+
+        if (from.balance.compareTo(money) < 0) {
+            payment.status = Model.Status.DECLINED;
+        } else {
+            var last = payments.findFirstByPayerOrderByCreatedAtDesc(payer);
+            boolean deviceChanged = last.map(p -> !p.deviceId.equals(deviceId)).orElse(false);
+            boolean ipChanged = last.map(p -> !p.ip.equals(ip)).orElse(false);
+            long velocity = payments.countByPayerAndCreatedAtAfter(payer, Instant.now().minus(Duration.ofHours(1)));
+            long age = Duration.between(users.findById(payer).orElseThrow().createdAt, Instant.now()).toDays();
+            payment.status = switch (fraud.score(payment.id, money, deviceChanged, ipChanged, velocity, age)) {
+                case APPROVE -> Model.Status.COMPLETED;
+                case REVIEW -> Model.Status.PENDING_REVIEW;
+                case BLOCK -> Model.Status.BLOCKED;
+            };
+        }
+        if (payment.status == Model.Status.COMPLETED) {
+            from.balance = from.balance.subtract(money);
+            to.balance = to.balance.add(money);
+            ledger.save(new Model.LedgerEntry(payment.id, payer, money.negate()));
+            ledger.save(new Model.LedgerEntry(payment.id, payee, money));
+        }
+        return payments.save(payment);
+    }
+
+    private Model.Wallet lock(String owner) {
+        return wallets.lock(owner)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "wallet not found: " + owner));
+    }
+}
