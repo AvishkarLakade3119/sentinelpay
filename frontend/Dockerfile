@@ -5,7 +5,10 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.30-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+FROM alpine:3.24
+RUN apk upgrade --no-cache && apk add --no-cache nginx
+COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
-USER 101
+USER nginx
+EXPOSE 8080
+CMD ["nginx", "-e", "stderr", "-g", "daemon off;"]
