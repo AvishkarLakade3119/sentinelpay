@@ -33,4 +33,4 @@ jobs:
           persist-credentials: false
       - run: docker build --pull -t scan-target ${{ matrix.context }}
       - run: docker save scan-target -o image.tar
-      - run: docker run --rm -v "$PWD/image.tar:/image.tar:ro" aquasec/trivy:0.69.3 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+      - run: docker run --rm -v "$PWD/image.tar:/image.tar:ro" -v "$PWD/.trivyignore:/.trivyignore:ro" aquasec/trivy:0.69.3 image --input /image.tar --ignorefile /.trivyignore --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
