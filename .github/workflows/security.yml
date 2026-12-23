@@ -21,3 +21,16 @@ jobs:
         with:
           persist-credentials: false
       - run: docker run --rm -v "$PWD:/repo:ro" aquasec/trivy:0.69.3 fs --scanners vuln,misconfig --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 /repo
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        context: [ai-ml, backend/payment-api, backend/alert-service, frontend]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build --pull -t scan-target ${{ matrix.context }}
+      - run: docker save scan-target -o image.tar
+      - run: docker run --rm -v "$PWD/image.tar:/image.tar:ro" aquasec/trivy:0.69.3 image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
