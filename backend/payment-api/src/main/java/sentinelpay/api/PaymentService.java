@@ -18,9 +18,11 @@ class PaymentService {
     private final Repos.Ledger ledger;
     private final FraudClient fraud;
     private final Repos.Audit audit;
+    private final Outbox outbox;
 
     PaymentService(Repos.Users users, Repos.Wallets wallets, Repos.Payments payments,
-                   Repos.Ledger ledger, FraudClient fraud, Repos.Audit audit) {
+                   Repos.Ledger ledger, FraudClient fraud, Repos.Audit audit, Outbox outbox) {
+        this.outbox = outbox;
         this.audit = audit;
         this.users = users;
         this.wallets = wallets;
@@ -88,7 +90,9 @@ class PaymentService {
             ledger.save(new Model.LedgerEntry(payment.id, payer, money.negate()));
             ledger.save(new Model.LedgerEntry(payment.id, payee, money));
         }
-        return payments.save(payment);
+        var saved = payments.save(payment);
+        if (saved.status == Model.Status.BLOCKED || saved.status == Model.Status.PENDING_REVIEW) outbox.add(saved);
+        return saved;
     }
 
     /** Analyst decision. The payment row is locked first, so it can only be decided once. */

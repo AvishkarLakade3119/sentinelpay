@@ -1,0 +1,7 @@
+POSTGRES_USER=sentinel_admin
+POSTGRES_PASSWORD=sentinel_pass
+POSTGRES_DB=sentinelpay_db
+MONGO_INITDB_ROOT_USERNAME=sentinel_mongo
+MONGO_INITDB_ROOT_PASSWORD=sentinel_pass
+RABBITMQ_DEFAULT_USER=sentinel_mq
+RABBITMQ_DEFAULT_PASS=sentinel_pass

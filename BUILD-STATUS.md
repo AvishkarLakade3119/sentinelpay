@@ -19,3 +19,9 @@ Web page (React): sign up, funding, payment and blocking checked by hand in the 
 
 
 
+
+## Added since
+- Analyst review queue with audit record (smoke-review.ps1 passed)
+- RabbitMQ with outbox and a separate alert service (smoke-events.ps1 passed)
+- Not tested: dead-letter queue. Alerts are not shown in the web page.
+- Earlier 'Not built' and 'Limitations' lines about RabbitMQ and analyst review are out of date.

@@ -12,6 +12,35 @@ services:
       interval: 5s
       retries: 20
     mem_limit: 384m
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: sentinelpay
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?run scripts/up.ps1}
+    ports: ["127.0.0.1:15672:15672"]
+    volumes: [rabbitdata:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      retries: 20
+    mem_limit: 512m
+  alert-service:
+    build: ./backend/alert-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/sentinelpay
+      SPRING_DATASOURCE_USERNAME: sentinelpay
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: sentinelpay
+      SPRING_RABBITMQ_PASSWORD: ${RABBIT_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: on-failure
+    mem_limit: 384m
   fraud:
     build: ./ai-ml
     environment:
@@ -25,6 +54,10 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?run scripts/up.ps1}
       ANALYST_PASSWORD: ${ANALYST_PASSWORD:?run scripts/up.ps1}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: sentinelpay
+      SPRING_RABBITMQ_PASSWORD: ${RABBIT_PASSWORD}
+      SPRING_RABBITMQ_PUBLISHER_CONFIRM_TYPE: simple
       FRAUD_URL: http://fraud:8000
       SERVICE_TOKEN: ${SERVICE_TOKEN}
     ports: ["127.0.0.1:8080:8080"]
@@ -41,3 +74,4 @@ services:
     mem_limit: 128m
 volumes:
   pgdata:
+  rabbitdata:

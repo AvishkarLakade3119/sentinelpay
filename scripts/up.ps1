@@ -8,6 +8,9 @@ if (-not (Test-Path .env)) {
 if (-not (Select-String -Path .env -Pattern '^ANALYST_PASSWORD=' -Quiet)) {
     Add-Content -Encoding ASCII .env "ANALYST_PASSWORD=$([guid]::NewGuid().ToString('N').Substring(0,16))"
 }
+if (-not (Select-String -Path .env -Pattern '^RABBIT_PASSWORD=' -Quiet)) {
+    Add-Content -Encoding ASCII .env "RABBIT_PASSWORD=$([guid]::NewGuid().ToString('N'))"
+}
 docker compose up -d --build
 if ($LASTEXITCODE -ne 0) { throw 'docker compose failed' }
 docker compose ps
