@@ -11,3 +11,7 @@ Verified by CI: Python tests, Java payment rule tests, builds, and three end-to-
 ## Not built
 Gateway and discovery services, Redis, MongoDB, RAG Copilot, MLflow, drift monitoring,
 Kubernetes, AWS, Jenkins, security scans, monitoring, load tests
+
+## Security
+- Spring Boot 4.2.1. Gitleaks and Trivy (dependencies and container images) run on every push.
+- The earlier Spring Boot 3.5 note and scan exceptions no longer apply.
