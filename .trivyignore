@@ -1,4 +1,0 @@
-# Fixed only in Spring 7 (Spring Boot 4). Unused features: XsltView, SSE with views, WebFlux on Jetty.
-CVE-2026-47884 exp:2027-03-31
-CVE-2026-47889 exp:2027-03-31
-CVE-2026-47890 exp:2027-03-31

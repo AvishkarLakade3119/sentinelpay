@@ -38,7 +38,7 @@ class FraudClient {
             Score score = client.post().uri("/api/v1/fraud/score").body(body).retrieve().body(Score.class);
             if (score != null && score.decision() != null) return score.decision();
         } catch (Exception e) {
-            log.warn("fraud scoring failed for {}: {}", id, e.getClass().getSimpleName());
+            log.warn("fraud scoring failed for {}: {}", id, e.toString(), e);
         }
         return Decision.REVIEW;
     }
