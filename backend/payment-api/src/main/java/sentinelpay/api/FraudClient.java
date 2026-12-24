@@ -18,8 +18,11 @@ class FraudClient {
 
     private static final Logger log = LoggerFactory.getLogger(FraudClient.class);
     private final RestClient client;
+    private final io.micrometer.core.instrument.Counter failures;
 
-    FraudClient(@Value("${app.fraud-url}") String url, @Value("${app.service-token}") String token) {
+    FraudClient(@Value("${app.fraud-url}") String url, @Value("${app.service-token}") String token,
+                io.micrometer.core.instrument.MeterRegistry meters) {
+        this.failures = meters.counter("sentinelpay.fraud.failures");
         var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(500)).build();
         var factory = new JdkClientHttpRequestFactory(http);
@@ -38,6 +41,7 @@ class FraudClient {
             Score score = client.post().uri("/api/v1/fraud/score").body(body).retrieve().body(Score.class);
             if (score != null && score.decision() != null) return score.decision();
         } catch (Exception e) {
+            failures.increment();
             log.warn("fraud scoring failed for {}: {}", id, e.toString(), e);
         }
         return Decision.REVIEW;
