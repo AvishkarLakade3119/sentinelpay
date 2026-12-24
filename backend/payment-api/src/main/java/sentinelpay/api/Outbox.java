@@ -1,7 +1,6 @@
 package sentinelpay.api;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.UUID;
@@ -19,9 +18,9 @@ class Outbox {
     static final String QUEUE = "payment.alerts";
     private final JdbcTemplate db;
     private final RabbitTemplate rabbit;
-    private final ObjectMapper json;
+    private final JsonMapper json;
 
-    Outbox(JdbcTemplate db, RabbitTemplate rabbit, ObjectMapper json) {
+    Outbox(JdbcTemplate db, RabbitTemplate rabbit, JsonMapper json) {
         this.db = db;
         this.rabbit = rabbit;
         this.json = json;
@@ -36,12 +35,8 @@ class Outbox {
 
     public void add(Model.Payment p) {
         String id = UUID.randomUUID().toString();
-        try {
-            db.update("insert into outbox_event (id, payload) values (?, ?)", id, json.writeValueAsString(Map.of(
-                    "event_id", id, "payment_id", p.id, "payer", p.payer, "status", p.status.name())));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
+        db.update("insert into outbox_event (id, payload) values (?, ?)", id, json.writeValueAsString(Map.of(
+                "event_id", id, "payment_id", p.id, "payer", p.payer, "status", p.status.name())));
     }
 
     @Scheduled(fixedDelay = 2000)

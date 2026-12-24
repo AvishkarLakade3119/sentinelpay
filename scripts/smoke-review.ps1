@@ -23,7 +23,7 @@ Post '/api/wallet/demo-funds' @{ amount = 1000 } $buyer | Out-Null
 docker compose stop fraud
 try {
     $held = Post '/api/payments' @{ payee = "seller$n"; amount = 100 } ($buyer + @{ 'Idempotency-Key' = 'r1' })
-} finally { docker compose start fraud }
+} finally { docker compose start fraud; docker compose exec -T fraud python -c "import socket,time; any(socket.socket().connect_ex(('127.0.0.1',8000))==0 or time.sleep(1) for _ in range(60))"; Start-Sleep 15 }
 
 Expect 'held when fraud service is down' $held.status 'PENDING_REVIEW'
 Expect 'customer cannot open the queue' (Status '/api/review/payments' $buyer) 403
