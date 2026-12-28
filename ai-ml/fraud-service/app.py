@@ -2,7 +2,8 @@
 import hashlib, hmac, json, logging, os, time
 from pathlib import Path
 import joblib, numpy as np
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Response
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel, ConfigDict, Field
 
 log = logging.getLogger("fraud")
@@ -41,6 +42,12 @@ def auth(x_service_token: str = Header(default="")):
 
 app = FastAPI(title="SentinelPay Fraud Service")
 model, meta = load()
+DECISIONS = Counter("sentinelpay_decisions", "Fraud decisions", ["decision"])
+SECONDS = Histogram("sentinelpay_scoring_seconds", "Scoring time")
+
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 @app.get("/healthz")
 def healthz():
@@ -67,6 +74,8 @@ def score(t: Txn):
     except Exception as e:
         decision = rules(t)
         log.warning(json.dumps({"event": "fallback", "id": t.transaction_id, "reason": type(e).__name__}))
+    DECISIONS.labels(decision).inc()
+    SECONDS.observe(time.perf_counter() - start)
     return {"transaction_id": t.transaction_id, "fraud_probability": prob, "decision": decision,
             "risk_level": {"APPROVE": "LOW", "REVIEW": "MEDIUM", "BLOCK": "HIGH"}[decision],
             "model_version": version, "inference_latency_ms": round((time.perf_counter()-start)*1000, 2)}
