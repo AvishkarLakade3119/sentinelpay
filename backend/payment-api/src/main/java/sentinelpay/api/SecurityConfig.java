@@ -25,7 +25,7 @@ class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // stateless API, bearer tokens only, no cookies
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/**", "/actuator/health/**", "/error").permitAll()
+                        .requestMatchers("/api/auth/**", "/actuator/health/**", "/actuator/prometheus", "/error").permitAll()
                         .requestMatchers("/api/review/**").hasRole("ANALYST")
                         .anyRequest().hasRole("CUSTOMER"))
                 .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(roles())))

@@ -19,9 +19,12 @@ class PaymentService {
     private final FraudClient fraud;
     private final Repos.Audit audit;
     private final Outbox outbox;
+    private final io.micrometer.core.instrument.MeterRegistry meters;
 
     PaymentService(Repos.Users users, Repos.Wallets wallets, Repos.Payments payments,
-                   Repos.Ledger ledger, FraudClient fraud, Repos.Audit audit, Outbox outbox) {
+                   Repos.Ledger ledger, FraudClient fraud, Repos.Audit audit, Outbox outbox,
+                   io.micrometer.core.instrument.MeterRegistry meters) {
+        this.meters = meters;
         this.outbox = outbox;
         this.audit = audit;
         this.users = users;
@@ -91,6 +94,7 @@ class PaymentService {
             ledger.save(new Model.LedgerEntry(payment.id, payee, money));
         }
         var saved = payments.save(payment);
+        meters.counter("sentinelpay.payments", "status", saved.status.name()).increment();
         if (saved.status == Model.Status.BLOCKED || saved.status == Model.Status.PENDING_REVIEW) outbox.add(saved);
         return saved;
     }
