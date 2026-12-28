@@ -34,4 +34,6 @@ Expect 'second decision rejected' $code 409
 Expect 'balance charged once' (Invoke-RestMethod "$api/api/wallet" -Headers $buyer).balance 900
 $events = Invoke-RestMethod "$api/api/review/audit" -Headers $analyst
 Expect 'audit record' @($events | Where-Object { $_.paymentId -eq $held.id }).Count 1
+$why = Invoke-RestMethod "$api/api/review/payments/$($held.id)/explanation" -Headers $analyst
+Expect 'copilot cites a policy' (@($why.findings).Count -ge 1) $true
 Write-Host 'All review checks passed.'
