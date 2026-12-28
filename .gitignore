@@ -5,8 +5,6 @@ ai-ml/artifacts/
 .venv/
 build/
 
-.venv/
-build/
-
+target/
 mlflow.db
 mlruns/

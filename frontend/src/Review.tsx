@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
+import Explain from './Explain'
 
 type Held = { id: string; payer: string; payee: string; amount: number; createdAt: string }
 type Event = { paymentId: string; analyst: string; result: string; reason: string; createdAt: string }
@@ -46,6 +47,7 @@ export default function Review({ token, expired }: { token: string; expired: () 
           <article key={p.id} className="mt-3 border border-rule bg-white p-3">
             <p className="font-semibold">{rupees.format(p.amount)} from {p.payer} to {p.payee}</p>
             <p className="text-sm">{new Date(p.createdAt).toLocaleString('en-IN')}</p>
+            <Explain id={p.id} token={token} />
             <label className="mt-2 block">Reason
               <input className="field" maxLength={200} value={reasons[p.id] ?? ''} onChange={e => setReasons({ ...reasons, [p.id]: e.target.value })} />
             </label>

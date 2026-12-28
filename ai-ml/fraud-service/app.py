@@ -79,3 +79,34 @@ def score(t: Txn):
     return {"transaction_id": t.transaction_id, "fraud_probability": prob, "decision": decision,
             "risk_level": {"APPROVE": "LOW", "REVIEW": "MEDIUM", "BLOCK": "HIGH"}[decision],
             "model_version": version, "inference_latency_ms": round((time.perf_counter()-start)*1000, 2)}
+
+# Analyst copilot: facts plus policy passages found by TF-IDF retrieval. No LLM.
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+SECTIONS = [s.strip().split("\n", 1) for s in (Path(__file__).parent / "policy.md").read_text().split("## ") if s.strip()]
+VECTORS = TfidfVectorizer(stop_words="english")
+MATRIX = VECTORS.fit_transform([f"{title} {body}" for title, body in SECTIONS])
+
+def retrieve(query):
+    title, body = SECTIONS[int((MATRIX @ VECTORS.transform([query]).T).toarray().argmax())]
+    return {"source": title.split()[0], "title": title, "text": body.strip()}
+
+@app.post("/api/v1/copilot/explain", dependencies=[Depends(auth)])
+def explain(t: Txn):
+    found = []
+    if t.device_changed and t.amount >= 25_000:
+        found.append((f"New device and amount {t.amount:.0f} INR", "large payment new device"))
+    if t.transaction_velocity >= 8:
+        found.append((f"{t.transaction_velocity} payments in the previous hour", "high payment velocity hour"))
+    if t.account_age_days < 30:
+        found.append((f"Account was {t.account_age_days} days old", "new account younger history"))
+    if t.ip_changed:
+        found.append(("IP address differs from the previous payment", "changed IP network address"))
+    probability = None
+    if model is not None:
+        row = np.array([[float(getattr(t, f)) for f in meta["features"]]])
+        probability = float(model.predict_proba(row)[0, 1])
+        if meta["review_threshold"] <= probability < meta["block_threshold"]:
+            found.append((f"Model score {probability:.2f} is in the review band", "model score review thresholds"))
+    return {"model_probability": probability,
+            "findings": [{"fact": fact, "policy": retrieve(q)} for fact, q in found]}
