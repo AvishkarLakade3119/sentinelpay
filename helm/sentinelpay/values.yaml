@@ -1,0 +1,52 @@
+# Secrets are never stored here. Create this Secret before installing.
+existingSecret: sentinelpay
+images:
+  postgres: postgres:16-alpine
+  rabbitmq: rabbitmq:4.1-management-alpine
+  fraud: sentinelpay/fraud:ci
+  paymentApi: sentinelpay/payment-api:ci
+  alertService: sentinelpay/alert-service:ci
+  web: sentinelpay/web:ci
+resources:
+  postgres:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  rabbitmq:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  fraud:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  paymentApi:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  alertService:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  web:
+    requests:
+      cpu: 100m
+      memory: 32Mi
+    limits:
+      cpu: '1'
+      memory: 128Mi

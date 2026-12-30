@@ -13,7 +13,7 @@ A simulated payment platform with fraud checks. No real money is involved.
 - RabbitMQ with an outbox, feeding an alert service
 - Analyst copilot: matches payment facts to demo policy text (TF-IDF, no LLM)
 - Prometheus and Grafana, MLflow tracking, amount drift check, k6 load test
-- Kubernetes manifests, deployed and tested on a kind cluster in CI
+- Kubernetes Helm chart, deployed and tested on a kind cluster in CI
 - GitHub Actions: tests, end-to-end checks, secret and vulnerability scans
 
 ## Run (Windows, Docker Desktop)

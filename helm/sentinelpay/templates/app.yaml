@@ -36,7 +36,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: postgres
-        image: postgres:16-alpine
+        image: '{{ .Values.images.postgres }}'
         imagePullPolicy: IfNotPresent
         env:
         - name: POSTGRES_DB
@@ -46,17 +46,11 @@ spec:
         - name: POSTGRES_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: db
         - name: PGDATA
           value: /var/lib/postgresql/data/pgdata
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          limits:
-            cpu: '1'
-            memory: 768Mi
+        resources: {{- toYaml .Values.resources.postgres | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -141,7 +135,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: rabbitmq
-        image: rabbitmq:4.1-management-alpine
+        image: '{{ .Values.images.rabbitmq }}'
         imagePullPolicy: IfNotPresent
         env:
         - name: RABBITMQ_DEFAULT_USER
@@ -149,15 +143,9 @@ spec:
         - name: RABBITMQ_DEFAULT_PASS
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: rabbit
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          limits:
-            cpu: '1'
-            memory: 1Gi
+        resources: {{- toYaml .Values.resources.rabbitmq | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -231,21 +219,15 @@ spec:
           type: RuntimeDefault
       containers:
       - name: fraud
-        image: sentinelpay/fraud:ci
+        image: '{{ .Values.images.fraud }}'
         imagePullPolicy: IfNotPresent
         env:
         - name: SERVICE_TOKEN
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: token
-        resources:
-          requests:
-            cpu: 100m
-            memory: 256Mi
-          limits:
-            cpu: '1'
-            memory: 768Mi
+        resources: {{- toYaml .Values.resources.fraud | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -313,7 +295,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: payment-api
-        image: sentinelpay/payment-api:ci
+        image: '{{ .Values.images.paymentApi }}'
         imagePullPolicy: IfNotPresent
         env:
         - name: DB_URL
@@ -323,22 +305,22 @@ spec:
         - name: DB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: db
         - name: JWT_SECRET
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: jwt
         - name: SERVICE_TOKEN
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: token
         - name: ANALYST_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: analyst
         - name: FRAUD_URL
           value: http://fraud:8000
@@ -351,15 +333,9 @@ spec:
         - name: SPRING_RABBITMQ_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: rabbit
-        resources:
-          requests:
-            cpu: 100m
-            memory: 512Mi
-          limits:
-            cpu: '1'
-            memory: 768Mi
+        resources: {{- toYaml .Values.resources.paymentApi | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -433,7 +409,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: alert-service
-        image: sentinelpay/alert-service:ci
+        image: '{{ .Values.images.alertService }}'
         imagePullPolicy: IfNotPresent
         env:
         - name: SPRING_DATASOURCE_URL
@@ -443,7 +419,7 @@ spec:
         - name: SPRING_DATASOURCE_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: db
         - name: SPRING_RABBITMQ_HOST
           value: rabbitmq
@@ -452,15 +428,9 @@ spec:
         - name: SPRING_RABBITMQ_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: sentinelpay
+              name: '{{ .Values.existingSecret }}'
               key: rabbit
-        resources:
-          requests:
-            cpu: 100m
-            memory: 384Mi
-          limits:
-            cpu: '1'
-            memory: 768Mi
+        resources: {{- toYaml .Values.resources.alertService | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
@@ -504,16 +474,10 @@ spec:
           type: RuntimeDefault
       containers:
       - name: web
-        image: sentinelpay/web:ci
+        image: '{{ .Values.images.web }}'
         imagePullPolicy: IfNotPresent
         env: []
-        resources:
-          requests:
-            cpu: 100m
-            memory: 32Mi
-          limits:
-            cpu: '1'
-            memory: 128Mi
+        resources: {{- toYaml .Values.resources.web | nindent 10 }}
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
