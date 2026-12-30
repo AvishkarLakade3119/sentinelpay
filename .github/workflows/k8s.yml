@@ -1,0 +1,51 @@
+name: Kubernetes
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: kind create cluster --wait 120s
+      - name: Build and load images
+        run: |
+          for pair in fraud:ai-ml payment-api:backend/payment-api alert-service:backend/alert-service web:frontend; do
+            docker build -t "sentinelpay/${pair%%:*}:ci" "${pair#*:}"
+            kind load docker-image "sentinelpay/${pair%%:*}:ci"
+          done
+      - name: Create secrets
+        run: |
+          r() { openssl rand -hex 24; }
+          kubectl create secret generic sentinelpay --from-literal=db=$(r) --from-literal=rabbit=$(r) \
+            --from-literal=token=$(r) --from-literal=jwt=$(r) --from-literal=analyst=$(r)
+      - name: Deploy and wait
+        run: |
+          kubectl apply -f k8s/app.yaml
+          for d in postgres rabbitmq fraud payment-api alert-service web; do
+            kubectl rollout status "deployment/$d" --timeout=300s
+          done
+      - name: End-to-end checks
+        shell: bash
+        run: |
+          kubectl port-forward service/payment-api 8080:8080 > /dev/null &
+          pwsh ./scripts/smoke.ps1
+          for i in $(seq 30); do
+            n=$(kubectl exec deploy/postgres -- psql -U sentinelpay -d sentinelpay -tAc "select count(*) from alerts.alert" || echo 0)
+            if [ "${n:-0}" -gt 0 ]; then echo "PASS alert stored ($n)"; exit 0; fi
+            sleep 3
+          done
+          echo "FAIL no alert stored"; exit 1
+      - if: failure()
+        run: |
+          kubectl get pods
+          kubectl describe pods | tail -60
+          for d in postgres rabbitmq fraud payment-api alert-service web; do
+            echo "== $d"; kubectl logs "deployment/$d" --tail=30 || true
+          done
