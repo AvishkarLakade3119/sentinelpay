@@ -27,7 +27,8 @@ jobs:
             --from-literal=token=$(r) --from-literal=jwt=$(r) --from-literal=analyst=$(r)
       - name: Deploy and wait
         run: |
-          kubectl apply -f k8s/app.yaml
+          helm lint helm/sentinelpay
+          helm install sentinelpay helm/sentinelpay
           for d in postgres rabbitmq fraud payment-api alert-service web; do
             kubectl rollout status "deployment/$d" --timeout=300s
           done
