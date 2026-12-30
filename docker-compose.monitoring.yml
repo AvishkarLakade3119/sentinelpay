@@ -13,3 +13,15 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports: ["127.0.0.1:3001:3000"]
     mem_limit: 384m
+  zipkin:
+    image: openzipkin/zipkin:3.5.1
+    environment:
+      JAVA_OPTS: -Xmx256m
+    ports: ["127.0.0.1:9411:9411"]
+    mem_limit: 384m
+  payment-api:
+    environment:
+      TRACING_ENABLED: "true"
+  alert-service:
+    environment:
+      TRACING_ENABLED: "true"

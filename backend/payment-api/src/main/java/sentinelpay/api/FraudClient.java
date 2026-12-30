@@ -21,13 +21,14 @@ class FraudClient {
     private final io.micrometer.core.instrument.Counter failures;
 
     FraudClient(@Value("${app.fraud-url}") String url, @Value("${app.service-token}") String token,
-                io.micrometer.core.instrument.MeterRegistry meters) {
+                io.micrometer.core.instrument.MeterRegistry meters,
+                io.micrometer.observation.ObservationRegistry observations) {
         this.failures = meters.counter("sentinelpay.fraud.failures");
         var http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofMillis(500)).build();
         var factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(Duration.ofSeconds(2));
-        this.client = RestClient.builder().baseUrl(url).requestFactory(factory)
+        this.client = RestClient.builder().observationRegistry(observations).baseUrl(url).requestFactory(factory)
                 .defaultHeader("X-Service-Token", token).build();
     }
 
