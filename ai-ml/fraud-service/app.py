@@ -110,3 +110,22 @@ def explain(t: Txn):
             found.append((f"Model score {probability:.2f} is in the review band", "model score review thresholds"))
     return {"model_probability": probability,
             "findings": [{"fact": fact, "policy": retrieve(q)} for fact, q in found]}
+
+# Use pgvector when configured; otherwise, or on any error, fall back to the TF-IDF search above.
+import rag
+
+keyword_retrieve = retrieve
+
+def retrieve(query):
+    if os.getenv("VECTOR_DB_URL"):
+        try:
+            return rag.search(SECTIONS, query)
+        except Exception as e:
+            log.warning(json.dumps({"event": "vector_search_failed", "reason": type(e).__name__}))
+    return {**keyword_retrieve(query), "method": "tfidf"}
+
+if os.getenv("VECTOR_DB_URL"):
+    try:
+        rag.embed(["warm up"])  # load the model at startup, not on an analyst's first request
+    except Exception as e:
+        log.warning(json.dumps({"event": "embedding_model_unavailable", "reason": type(e).__name__}))

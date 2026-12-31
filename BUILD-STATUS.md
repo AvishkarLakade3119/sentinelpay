@@ -12,4 +12,4 @@ Monitoring, MLflow, drift check and load test were run by hand. See load/RESULTS
 
 ## Not built
 Gateway and discovery services, separate auth/user/wallet services, Redis, MongoDB,
-LLM-based RAG with pgvector, cloud Kubernetes, Ingress, autoscaling, AWS, Jenkins, distributed tracing
+LLM-generated answers, cloud Kubernetes, Ingress, autoscaling, AWS, Jenkins, distributed tracing
