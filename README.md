@@ -11,7 +11,7 @@ A simulated payment platform with fraud checks. No real money is involved.
 - Spring Boot 4 API: JWT roles, idempotent payments, PostgreSQL
 - FastAPI fraud service: XGBoost model plus blocking rules
 - RabbitMQ with an outbox, feeding an alert service
-- Analyst copilot: matches payment facts to demo policy text (TF-IDF, no LLM)
+- Analyst copilot: matches payment facts to demo policy text (embeddings in pgvector, no LLM)
 - Prometheus and Grafana, MLflow tracking, amount drift check, k6 load test
 - Kubernetes Helm chart, deployed and tested on a kind cluster in CI
 - GitHub Actions: tests, end-to-end checks, secret and vulnerability scans

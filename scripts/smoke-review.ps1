@@ -36,4 +36,5 @@ $events = Invoke-RestMethod "$api/api/review/audit" -Headers $analyst
 Expect 'audit record' @($events | Where-Object { $_.paymentId -eq $held.id }).Count 1
 $why = Invoke-RestMethod "$api/api/review/payments/$($held.id)/explanation" -Headers $analyst
 Expect 'copilot cites a policy' (@($why.findings).Count -ge 1) $true
+Expect 'retrieval uses pgvector' $why.findings[0].policy.method 'pgvector'
 Write-Host 'All review checks passed.'
